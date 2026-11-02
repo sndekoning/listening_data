@@ -1,17 +1,18 @@
 # db/connection.py
 import sqlite3
 from contextlib import contextmanager
+from pathlib import Path
 
-DB_PATH = "db/listening_data.db"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = PROJECT_ROOT / "data" / "listening_data.db"
 
-def make_connection(db_path: str = DB_PATH, *, autocommit: bool = False,
+def make_connection(db_path: Path = DB_PATH, *, autocommit: bool = False,
                     foreign_keys: bool = True) -> sqlite3.Connection:
-    '''
-    Enables transaction control.
-    '''
+
+    # Enables transaction control.
     conn = sqlite3.connect(
         db_path,
-        isolation_level=None if autocommit else "",
+        isolation_level=None if autocommit else "DEFERRED",
     )
     conn.execute("PRAGMA journal_mode = WAL")
     if foreign_keys:

@@ -117,22 +117,25 @@ def apply_migration(conn: sqlite3.Connection, mig: Migration) -> None:
 
 def _split_statements(sql: str) -> list[str]:
     """
-    Split on semicolons at end-of-statement. Good enough for DDL and simple
-    DML; do not use triggers containing embedded semicolons in BEGIN...END
-    blocks — prefer Python-side logic or keep trigger bodies on one statement.
+    Split SQL into individual statements using sqlite3.complete_statement(),
+    which correctly handles CREATE TRIGGER ... BEGIN ... END; blocks (a naive
+    line-ends-with-semicolon split would cut trigger bodies in half and cause
+    'incomplete input' errors). Whole-line -- comments are skipped.
     """
-    statements = []
-    buffer: list[str] = []
-    for line in sql.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("--"):
-            continue  # whole-line comment
-        buffer.append(line)
-        if stripped.endswith(";"):
-            stmt = "\n".join(buffer).strip().rstrip(";").strip()
+    statements: list[str] = []
+    buffer = ""
+    for line in sql.splitlines(keepends=True):
+        if line.strip().startswith("--"):
+            continue
+        buffer += line
+        if sqlite3.complete_statement(buffer):
+            stmt = buffer.strip().rstrip(";").strip()
             if stmt:
                 statements.append(stmt)
-            buffer = []
+            buffer = ""
+    remainder = buffer.strip().rstrip(";").strip()
+    if remainder:
+        statements.append(remainder)
     return statements
 
 
