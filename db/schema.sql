@@ -273,7 +273,7 @@ CREATE TABLE "STG_Batch_Step" (
     "step_name"     TEXT NOT NULL,
     "status"        TEXT NOT NULL,
     "source"        TEXT NOT NULL,
-    "started_at"    TEXT,
+    "started_at"    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "finished_at"   TEXT,
     PRIMARY KEY ("batch_id", "step_name")
 ) STRICT;
@@ -342,5 +342,37 @@ CREATE UNIQUE INDEX "ux_dim_content_uri_current" ON
     "DIM_Content"("spotify_content_uri") WHERE "is_current" = 1;
 CREATE UNIQUE INDEX "ux_dim_creator_current" ON 
     "DIM_Creator"("name", "creator_type") WHERE "is_current" = 1;
+CREATE TRIGGER trg_batch_log_no_open_predecessor
+    BEFORE INSERT ON main.STG_Batch_Log
+    WHEN EXISTS (
+        SELECT 1 FROM main.STG_Batch_Log
+                 WHERE status = 'running'
+    )
+    BEGIN
+        SELECT RAISE(ABORT, 'Cannot open new batch. Previous batch not closed');
+    END;
+CREATE TRIGGER trg_batch_step_no_open_predecessor
+    BEFORE INSERT ON main.STG_Batch_step
+    WHEN EXISTS (
+        SELECT 1 FROM main.STG_Batch_step
+                 WHERE status IN ('running')
+    )
+    BEGIN
+        SELECT RAISE(ABORT, 'Cannot open new step. Previous step not closed');
+    END;
+CREATE TRIGGER trg_step_requires_open_batch
+BEFORE INSERT ON main.STG_Batch_step
+WHEN (SELECT status FROM main.Stg_Batch_Log WHERE batch_id = NEW.batch_id) NOT IN ('running')
+BEGIN
+    SELECT RAISE(ABORT, 'Cannot record a step: batch is not running.');
+END;
+CREATE TRIGGER trg_close_requires_finished_steps
+BEFORE UPDATE OF status ON main.STG_Batch_Log
+WHEN NEW.status IN ('done', 'failed')
+     AND EXISTS (SELECT 1 FROM stg_batch_step
+                 WHERE batch_id = NEW.batch_id AND status = 'running')
+BEGIN
+    SELECT RAISE(ABORT, 'Cannot close batch: a step is still running.');
+END;
 DELETE FROM "sqlite_sequence";
 COMMIT;

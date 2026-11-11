@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS "STG_Batch_Step" (
     "step_name"     TEXT NOT NULL,
     "status"        TEXT NOT NULL,
     "source"        TEXT NOT NULL,
-    "started_at"    TEXT,
+    "started_at"    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "finished_at"   TEXT,
     PRIMARY KEY ("batch_id", "step_name")
 ) STRICT;
