@@ -227,12 +227,6 @@ CREATE TABLE "STG_Account_Marquee" ( -- Source is Spotify json dump, data not ye
 ) STRICT;
 CREATE TABLE "STG_Account_Playlist1" ( -- Source is Spotify json dump
 	"id"	INTEGER NOT NULL UNIQUE,
-	"addedDate"	TEXT,
-	"track_trackName"	TEXT,
-	"track_artistName"	TEXT,
-	"track_albumName"	TEXT,
-	"track_trackUri"	TEXT,
-	"localTrack_uri"	TEXT,
 	"name"	TEXT,
 	"lastModifiedDate"	TEXT,
 	"collaborators"	TEXT,
@@ -241,6 +235,21 @@ CREATE TABLE "STG_Account_Playlist1" ( -- Source is Spotify json dump
     "META_INGESTED_AT"   TEXT NOT NULL,   -- ISO-8601 or unix epoch
     "META_SOURCE"        TEXT NOT NULL,   -- file path OR API endpoint/call identifier
     "META_BATCH_ID"      TEXT, "json_raw" TEXT NOT NULL,            -- Load-run identifier for grouping
+	PRIMARY KEY("id" AUTOINCREMENT) ON CONFLICT ABORT
+) STRICT;
+CREATE TABLE "STG_Account_Playlist_Tracks" ( -- Source is Spotify JSON dump
+	"id"	INTEGER NOT NULL UNIQUE,
+	"addedDate"	TEXT,
+	"track_trackName"	TEXT,
+	"track_artistName"	TEXT,
+	"track_albumName"	TEXT,
+	"track_trackUri"	TEXT,
+	"localTrack_uri"	TEXT,
+	"name"	TEXT, -- Playlist name
+    "META_INGESTED_AT"   TEXT NOT NULL,   -- ISO-8601 or unix epoch
+    "META_SOURCE"        TEXT NOT NULL,   -- file path OR API endpoint/call identifier
+    "META_BATCH_ID"      TEXT, -- Load-run identifier for grouping
+    "json_raw" TEXT NOT NULL,
 	PRIMARY KEY("id" AUTOINCREMENT) ON CONFLICT ABORT
 ) STRICT;
 CREATE TABLE "STG_Artist_Info_Raw" ( -- Source is lastfm API with artist extracted from stg_streaming_history_audio.master_metadata_album_artist_name
