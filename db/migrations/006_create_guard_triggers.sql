@@ -31,7 +31,7 @@ END;
 -- A batch may not be closed while any of its steps are still running.
 CREATE TRIGGER trg_close_requires_finished_steps
 BEFORE UPDATE OF status ON main.STG_Batch_Log
-WHEN NEW.status IN ('done', 'failed')
+WHEN NEW.status IN ('completed', 'failed')
      AND EXISTS (SELECT 1 FROM stg_batch_step
                  WHERE batch_id = NEW.batch_id AND status = 'running')
 BEGIN

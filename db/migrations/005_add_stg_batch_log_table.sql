@@ -3,8 +3,7 @@ CREATE TABLE IF NOT EXISTS "STG_Batch_Log" (
     "started_at"    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "status"        TEXT NOT NULL DEFAULT 'running',
     "finished_at"   TEXT,
-    PRIMARY KEY ("batch_id" AUTOINCREMENT) ON CONFLICT ABORT,
-    CHECK ("status" IN ('running', 'done', 'failed'))
+    PRIMARY KEY ("batch_id" AUTOINCREMENT) ON CONFLICT ABORT
 ) STRICT;
 CREATE TABLE IF NOT EXISTS "STG_Batch_Step" (
     "batch_id"      INTEGER NOT NULL REFERENCES "STG_Batch_Log"("batch_id"),
