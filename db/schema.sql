@@ -274,8 +274,7 @@ CREATE TABLE "STG_Batch_Log" (
     "started_at"    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "status"        TEXT NOT NULL DEFAULT 'running',
     "finished_at"   TEXT,
-    PRIMARY KEY ("batch_id" AUTOINCREMENT) ON CONFLICT ABORT,
-    CHECK ("status" IN ('running', 'done', 'failed'))
+    PRIMARY KEY ("batch_id" AUTOINCREMENT) ON CONFLICT ABORT
 ) STRICT;
 CREATE TABLE "STG_Batch_Step" (
     "batch_id"      INTEGER NOT NULL REFERENCES "STG_Batch_Log"("batch_id"),
@@ -377,7 +376,7 @@ BEGIN
 END;
 CREATE TRIGGER trg_close_requires_finished_steps
 BEFORE UPDATE OF status ON main.STG_Batch_Log
-WHEN NEW.status IN ('done', 'failed')
+WHEN NEW.status IN ('completed', 'failed')
      AND EXISTS (SELECT 1 FROM stg_batch_step
                  WHERE batch_id = NEW.batch_id AND status = 'running')
 BEGIN

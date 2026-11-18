@@ -26,6 +26,10 @@ write transaction, any other connection blocks with 'database is
 locked'. Failure auditing happens on the same connection, after a
 rollback.
 """
+# TODO: Add diff logic to avoid reinserting duplicate records between full data-dumps.
+# TODO: Add progres messages
+# TODO: Add step specific naming ingest_raw_json/step_name
+
 import json
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
