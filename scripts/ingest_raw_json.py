@@ -27,7 +27,6 @@ locked'. Failure auditing happens on the same connection, after a
 rollback.
 """
 # TODO: Add diff logic to avoid reinserting duplicate records between full data-dumps.
-# TODO: Add progres messages
 # TODO: Add step specific naming ingest_raw_json/step_name
 
 import json
@@ -146,6 +145,7 @@ def ingest_source(conn: Any, batch_id: int, spec: SourceSpec, data_dir: Path) ->
         sp_batches.sp_open_batch_step(conn, batch_id, step_name, path.name)
         conn.commit()
         try:
+            print(f"Loading file: {path.name}")
             for record in iter_raw_records(path):
                 spec.insert(conn, record, path.stem, batch_id)
                 total += 1
@@ -172,12 +172,15 @@ def run() -> None:
     with get_db() as conn:
         batch_id = sp_batches.sp_open_batch(conn)
         conn.commit()
+        print(f"Batch ID: {batch_id!r} opened.")
         try:
             for spec in specs:
                 data_dir = _get_latest_data_dir(spec.category)
-                ingest_source(conn, batch_id, spec, data_dir)
+                n = ingest_source(conn, batch_id, spec, data_dir)
+                print(f"{n} records loaded for {spec.step_name!r}.")
             sp_batches.sp_close_batch(conn, batch_id, "completed")
             conn.commit()
+            print(f"Batch ID: {batch_id!r} closed.")
         except Exception as exc:
             conn.rollback()
             sp_batches.sp_close_batch(conn, batch_id, f"failed: {exc!r:.200}")

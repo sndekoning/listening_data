@@ -51,3 +51,28 @@ def sp_insert_streaming_history_audio(
           VALUES (?, ?, ?, DATETIME('now')) \
           """
     conn.execute(sql, (json_raw, meta_source, meta_batch_id))
+
+
+def sp_unpack_account_inferences(
+        conn: sqlite3.Connection,
+        meta_batch_id: int
+) -> None:
+    sql = """
+          UPDATE main.STG_Account_Inferences
+          SET inferences = replace(json_raw, '"', '')
+          WHERE META_BATCH_ID = ? \
+          """
+    conn.execute(sql, [meta_batch_id])
+
+
+def sp_unpack_account_marquee(
+        conn: sqlite3.Connection,
+        meta_batch_id: int
+) -> None:
+    sql = """
+          UPDATE main.STG_Account_Marquee
+          SET artistName = json_raw ->> '$.artistName'
+            , segment    = json_raw ->> '$.segment'
+          WHERE META_BATCH_ID = ? \
+          """
+    conn.execute(sql, [meta_batch_id])
