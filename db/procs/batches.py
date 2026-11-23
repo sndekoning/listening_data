@@ -17,19 +17,6 @@ def sp_open_batch(conn: sqlite3.Connection) -> int | None:
     return cur.lastrowid
 
 
-# def sp_set_batch_status(
-#         conn: sqlite3.Connection,
-#         batch_id: int,
-#         status: str
-# ) -> None:
-#     sql = """
-#           UPDATE main.STG_Batch_Log
-#           SET status = ?
-#           WHERE batch_id = ?; \
-#           """
-#     cur = conn.execute(sql, [status, batch_id])
-
-
 def sp_close_batch(conn: sqlite3.Connection, batch_id: int, status: str) -> None:
     sql = """
           UPDATE main.STG_Batch_Log
@@ -47,20 +34,6 @@ def sp_open_batch_step(conn: sqlite3.Connection, batch_id: int, step_name: str, 
           """
     cur = conn.execute(sql, [batch_id, step_name, source])
     return cur.lastrowid
-
-
-# def sp_set_batch_step_status(
-#         conn: sqlite3.Connection,
-#         batch_id: int,
-#         step_name: str,
-#         status: str
-# ) -> None:
-#     sql = """
-#           UPDATE main.STG_Batch_Step
-#           SET status = ?
-#           WHERE batch_id = ? AND step_name = ?; \
-#           """
-#     cur = conn.execute(sql, [status, batch_id, step_name])
 
 
 def sp_close_batch_step(conn: sqlite3.Connection, batch_id: int, step_name: str, status: str) -> None:

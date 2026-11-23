@@ -32,6 +32,8 @@ rollback.
 import json
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+import functools
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +41,7 @@ from typing import Any
 from db.connection import get_db
 import db.procs.batches as sp_batches
 import db.procs.staging as sp_staging
+from etl.runner import run_step
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "raws" / "Spotify"
 
@@ -125,6 +128,31 @@ def iter_raw_records (path: Path) -> Iterator[str]:
                 f"{path.name}: unsupported record at index {index}: "
                 f"{type(entry).__name__}"
             )
+
+
+def _ingest_file(conn: sqlite3.Connection, path: Path, spec: SourceSpec, batch_id: int) -> int:
+    count: int = 0
+    for record in iter_raw_records(path):
+        spec.insert(conn, record, f"{path.parent.name}/{path.stem}", batch_id)
+        count += 1
+    return count
+
+
+def ingest_stage(conn: sqlite3.Connection, batch_id: int) -> None:
+    for spec in ACCOUNT_SOURCES + STREAMING_SOURCES:
+        data_dir = _get_latest_data_dir(spec.category)
+        paths = sorted(data_dir.glob(f"*{spec.pattern}*"))
+        if not paths:
+            raise FileNotFoundError(f"No files matching {spec.pattern!r} in {data_dir}")
+        for path in paths:
+            # Hierarchical step names: ingest/<target>[/<file>].
+            # The file suffix keeps streaming step names unique per year.
+            step_base = f"ingest/{spec.step_name}"
+            step_name = (f"{step_base}/{path.stem}" if len(paths) > 1 else step_base)
+
+            work = functools.partial(_ingest_file, path=path, spec=spec, batch_id=batch_id)
+            run_step(conn, batch_id, step_name, f"{path.parent.name}/{path.name}", work)
+
 
 
 def ingest_source(conn: Any, batch_id: int, spec: SourceSpec, data_dir: Path) -> int:
