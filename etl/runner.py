@@ -26,6 +26,7 @@ def run_step(
     """
     sp_batches.sp_open_batch_step(conn, batch_id, step_name, source)
     conn.commit()
+    print(f"Running {step_name!r} for batch_id: {batch_id!r}")
     try:
         total = work(conn)
     except Exception as exc:
@@ -33,6 +34,7 @@ def run_step(
         sp_batches.sp_close_batch_step(conn, batch_id, step_name, f"failed: {exc!r:.200}")
         conn.commit()
         raise
-    sp_batches.sp_close_batch_step(conn, batch_id, step_name, "completed.")
+    sp_batches.sp_close_batch_step(conn, batch_id, step_name, "completed")
     conn.commit()
+    print(f"Completed {step_name!r} for batch_id: {batch_id!r}")
     return total

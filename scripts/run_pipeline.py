@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from db.connection import get_db
 import db.procs.batches as sp_batches
 
-from ingest_raw_json import ingest_stage
+from scripts.ingest_raw_json import ingest_stage
 
 # Stage contract: receive the connection and the batch id, execute the
 # stage's steps via etl.runner.run_step.
@@ -23,6 +23,7 @@ STAGES: dict[str, Stage] = {
     # TODO: Unpacking dim and fact tables
 }
 
+
 def run_pipeline(selected: Sequence[str] | None = None) -> int:
     """Run the named stages or the full pipeline as a single batch"""
     chosen = list(selected) if selected else list(STAGES)
@@ -33,11 +34,13 @@ def run_pipeline(selected: Sequence[str] | None = None) -> int:
     with get_db() as conn:
         batch_id = sp_batches.sp_open_batch(conn)
         conn.commit()
+        print(f"Opened batch: {batch_id!r}")
         try:
             for name in chosen:
                 STAGES[name](conn, batch_id)
             sp_batches.sp_close_batch(conn, batch_id, "completed")
             conn.commit()
+            print(f"Completed batch: {batch_id!r}")
         except Exception as exc:
             conn.rollback()
             sp_batches.sp_close_batch(conn, batch_id, f"failed: {exc!r:200}")
@@ -45,20 +48,39 @@ def run_pipeline(selected: Sequence[str] | None = None) -> int:
             raise
         return batch_id
 
-def main(argv:Sequence[str] | None = None) -> None:
+
+def _add_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--stage", action="append", choices=sorted(STAGES),
+                        metavar="NAME",
+                        help=("run only the named stage(s), in the order given;"
+                              "repeat the flag for several stages; omit for the full pipeline")
+                        )
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Run the ETL pipeline as a single batch"
     )
-    parser.add_argument(
-        "--stage",
-        action="append",
-        choices=sorted(STAGES),
-        metavar="NAME",
-        help=("run only the named stage(s), in the order given;"
-              "repeat the flag for several stages; omit for the full pipeline")
-    )
-    args = parser.parse_args(argv)
-    run_pipeline(args.stage)
+    _add_arguments(parser)
+    return parser
 
-    if __name__ == "__main__":
-        main()
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    """Embed the pipeline as a subcommand of a project-level CLI."""
+    parser = subparsers.add_parser(
+        "pipeline", help="Run the ETL pipeline as a single batch."
+    )
+    _add_arguments(parser)
+    parser.set_defaults(func=run_from_args)
+
+
+def run_from_args(args: argparse.Namespace) -> int:
+    return run_pipeline(args.stage)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    run_from_args(build_parser().parse_args(argv))
+
+
+if __name__ == "__main__":
+    main()

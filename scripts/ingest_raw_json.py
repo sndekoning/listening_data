@@ -37,9 +37,6 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-
-from db.connection import get_db
-import db.procs.batches as sp_batches
 import db.procs.staging as sp_staging
 from etl.runner import run_step
 
@@ -49,6 +46,7 @@ DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "raws" / "Spotify"
 # (conn, record_json, source_name, batch_id)
 InsertProc = Callable[[Any, str, str, int], None]
 
+
 @dataclass(frozen=True)
 class SourceSpec:
     """Maps raw files of one source to the staging procedure receiving them."""
@@ -56,6 +54,7 @@ class SourceSpec:
     pattern: str
     step_name: str
     insert: InsertProc
+
 
 ACCOUNT_SOURCES: tuple[SourceSpec, ...] = (
     SourceSpec(
@@ -96,7 +95,7 @@ def _get_latest_data_dir(category: str) -> Path:
     return matches[-1]
 
 
-def iter_raw_records (path: Path) -> Iterator[str]:
+def iter_raw_records(path: Path) -> Iterator[str]:
     """Yield each record of a raw Spotify JSON file as a JSON string.
 
     Accepts either a top-level array or a single-key object wrapping an
@@ -110,9 +109,9 @@ def iter_raw_records (path: Path) -> Iterator[str]:
     if isinstance(data, list):
         records: list[Any] = data
     elif (
-        isinstance(data, dict)
-        and len(data) == 1
-        and isinstance(next(iter(data.values()), None), list)
+            isinstance(data, dict)
+            and len(data) == 1
+            and isinstance(next(iter(data.values()), None), list)
     ):
         records = next(iter(data.values()))
     else:
@@ -135,6 +134,7 @@ def _ingest_file(conn: sqlite3.Connection, path: Path, spec: SourceSpec, batch_i
     for record in iter_raw_records(path):
         spec.insert(conn, record, f"{path.parent.name}/{path.stem}", batch_id)
         count += 1
+    print(f"Ingested {count} records for {spec.step_name}")
     return count
 
 
@@ -152,68 +152,3 @@ def ingest_stage(conn: sqlite3.Connection, batch_id: int) -> None:
 
             work = functools.partial(_ingest_file, path=path, spec=spec, batch_id=batch_id)
             run_step(conn, batch_id, step_name, f"{path.parent.name}/{path.name}", work)
-
-
-
-def ingest_source(conn: Any, batch_id: int, spec: SourceSpec, data_dir: Path) -> int:
-    """Ingest every file matching the spec; return the number of records."""
-    paths = sorted(data_dir.glob(spec.pattern))
-    if not paths:
-        raise FileNotFoundError(
-            f"No files matching {spec.pattern!r} in {data_dir}"
-        )
-
-    total = 0
-    for path in paths:
-        # One batch step per file: per-year auditability for streaming,
-        # per-table auditability for account data.
-        step_name = (
-            f"{spec.step_name}/{path.stem}" if len(paths) > 1 else spec.step_name
-        )
-        sp_batches.sp_open_batch_step(conn, batch_id, step_name, path.name)
-        conn.commit()
-        try:
-            print(f"Loading file: {path.name}")
-            for record in iter_raw_records(path):
-                spec.insert(conn, record, path.stem, batch_id)
-                total += 1
-                conn.commit()
-
-        except Exception as exc:
-            # Discard this step's uncommitted records and release the
-            # write lock, then record the failure on the same
-            # connection: a second connection would block on the lock
-            # this transaction still held.
-            conn.rollback()
-            sp_batches.sp_close_batch_step(
-                conn, batch_id, step_name, f"failed: {exc!r:.200}"
-            )
-            conn.commit()
-            raise
-        sp_batches.sp_close_batch_step(conn, batch_id, step_name, "completed")
-        conn.commit()
-    return total
-
-
-def run() -> None:
-    specs = ACCOUNT_SOURCES + STREAMING_SOURCES
-    with get_db() as conn:
-        batch_id = sp_batches.sp_open_batch(conn)
-        conn.commit()
-        print(f"Batch ID: {batch_id!r} opened.")
-        try:
-            for spec in specs:
-                data_dir = _get_latest_data_dir(spec.category)
-                n = ingest_source(conn, batch_id, spec, data_dir)
-                print(f"{n} records loaded for {spec.step_name!r}.")
-            sp_batches.sp_close_batch(conn, batch_id, "completed")
-            conn.commit()
-            print(f"Batch ID: {batch_id!r} closed.")
-        except Exception as exc:
-            conn.rollback()
-            sp_batches.sp_close_batch(conn, batch_id, f"failed: {exc!r:.200}")
-            conn.commit()
-            raise
-
-if __name__ == "__main__":
-    run()

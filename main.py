@@ -3,6 +3,7 @@ from pathlib import Path
 
 from db.migrate import DEFAULT_DB_PATH, migrate, status
 from scripts.generate_schema import SCHEMA_OUT, generate_schema
+import scripts.run_pipeline as run_pipeline
 
 
 def main() -> None:
@@ -17,6 +18,8 @@ def main() -> None:
     schema = sub.add_parser("schema", help="Generate Schema file based on migrations")
     schema.add_argument("--out-path", type=Path, default=SCHEMA_OUT)
     schema.set_defaults(func=cmd_schema)
+
+    run_pipeline.register(sub)
 
     args = parser.parse_args()
     args.func(args)
