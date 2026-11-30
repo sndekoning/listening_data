@@ -273,7 +273,7 @@ CREATE TABLE "STG_Batch_Log" (
     "batch_id"      INTEGER NOT NULL UNIQUE,
     "started_at"    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "status"        TEXT NOT NULL DEFAULT 'running',
-    "finished_at"   TEXT,
+    "finished_at"   TEXT, run_scope TEXT CHECK(run_scope IN ('full', 'partial')),
     PRIMARY KEY ("batch_id" AUTOINCREMENT) ON CONFLICT ABORT
 ) STRICT;
 CREATE TABLE "STG_Batch_Step" (

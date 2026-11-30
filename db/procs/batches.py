@@ -8,12 +8,12 @@ def sp_next_batch_id(conn: sqlite3.Connection) -> int:
     return row["next_id"]
 
 
-def sp_open_batch(conn: sqlite3.Connection) -> int | None:
+def sp_open_batch(conn: sqlite3.Connection, run_scope: str = 'full') -> int | None:
     sql = """
-          INSERT INTO main.STG_Batch_Log (status)
-          VALUES ('running'); \
+          INSERT INTO main.STG_Batch_Log (status, run_scope)
+          VALUES ('running', ?); \
           """
-    cur = conn.execute(sql)
+    cur = conn.execute(sql, [run_scope])
     return cur.lastrowid
 
 

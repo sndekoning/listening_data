@@ -60,19 +60,19 @@ ACCOUNT_SOURCES: tuple[SourceSpec, ...] = (
     SourceSpec(
         category="Account",
         pattern="Marquee.json",
-        step_name="account/marquee",
+        step_name="ingest/account/marquee",
         insert=sp_staging.sp_insert_account_marquee,
     ),
     SourceSpec(
         category="Account",
         pattern="Playlist1.json",
-        step_name="account/playlists",
+        step_name="ingest/account/playlists",
         insert=sp_staging.sp_insert_account_playlist1,
     ),
     SourceSpec(
         category="Account",
         pattern="Inferences.json",
-        step_name="account/inferences",
+        step_name="ingest/account/inferences",
         insert=sp_staging.sp_insert_account_inferences,
     ),
 )
@@ -147,8 +147,7 @@ def ingest_stage(conn: sqlite3.Connection, batch_id: int) -> None:
         for path in paths:
             # Hierarchical step names: ingest/<target>[/<file>].
             # The file suffix keeps streaming step names unique per year.
-            step_base = f"ingest/{spec.step_name}"
-            step_name = (f"{step_base}/{path.stem}" if len(paths) > 1 else step_base)
+            step_name = (f"{spec.step_name}/{path.stem}" if len(paths) > 1 else spec.step_name)
 
             work = functools.partial(_ingest_file, path=path, spec=spec, batch_id=batch_id)
             run_step(conn, batch_id, step_name, f"{path.parent.name}/{path.name}", work)
