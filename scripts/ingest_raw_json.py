@@ -134,7 +134,6 @@ def _ingest_file(conn: sqlite3.Connection, path: Path, spec: SourceSpec, batch_i
     for record in iter_raw_records(path):
         spec.insert(conn, record, f"{path.parent.name}/{path.stem}", batch_id)
         count += 1
-    print(f"Ingested {count} records for {spec.step_name}")
     return count
 
 
