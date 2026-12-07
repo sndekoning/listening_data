@@ -11,6 +11,7 @@ from db.connection import get_db
 import db.procs.batches as sp_batches
 
 from scripts.ingest_raw_json import ingest_stage
+from scripts.parse_json_in_staging import unpack_stage
 
 # Stage contract: receive the connection and the batch id, execute the
 # stage's steps via etl.runner.run_step.
@@ -20,6 +21,7 @@ Stage = Callable[[sqlite3.Connection, int], None]
 # execution order. Commented entries are the next stages to implement.
 STAGES: dict[str, Stage] = {
     "ingest_raw_json": ingest_stage,
+    "parse_to_typed" : unpack_stage
     # TODO: JSON -> typed staging columns
     # TODO: Unpacking dim and fact tables
 }
@@ -70,6 +72,7 @@ def run_pipeline(
 ) -> int:
     """Run the named stages or the full pipeline as a single batch"""
     chosen = _validate_stage(selected)
+    run_scope = force_scope or _infer_scope(chosen)
 
     with get_db() as conn:
         # Phase 1: acquire a batch (open new, attach, or abort outright).
@@ -82,7 +85,6 @@ def run_pipeline(
         if batch_id is not None:
             _ensure_batch_is_open(conn, batch_id)
         else:
-            run_scope = force_scope or _infer_scope(chosen)
             batch_id = _open_new_batch(conn, run_scope)
 
         try:

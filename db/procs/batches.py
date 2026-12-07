@@ -53,19 +53,41 @@ def sp_close_batch(conn: sqlite3.Connection, batch_id: int, status: str) -> None
 
 
 def sp_open_batch_step(conn: sqlite3.Connection, batch_id: int, step_name: str, source: str) -> int | None:
+    params = {
+        "batch_id": batch_id,
+        "step_name": step_name,
+        "status": "running",
+        "source": source,
+    }
     sql = """
-          INSERT INTO main.STG_Batch_Step (batch_id, step_name, status, source)
-          VALUES (?, ?, 'running', ?); \
-          """
-    cur = conn.execute(sql, [batch_id, step_name, source])
+        INSERT INTO main.STG_Batch_Step (batch_id, step_name, attempt_no, status, source)
+        VALUES (
+            :batch_id, 
+            :step_name,
+            COALESCE((SELECT MAX(bs.attempt_no) 
+                FROM main.STG_Batch_Step bs 
+                WHERE bs.batch_id = :batch_id AND bs.step_name = :step_name
+                ), 0) + 1, 
+            :status, 
+            :source); \
+        """
+    cur = conn.execute(sql, params)
     return cur.lastrowid
 
 
 def sp_close_batch_step(conn: sqlite3.Connection, batch_id: int, step_name: str, status: str) -> None:
+    params = {
+        "batch_id": batch_id,
+        "step_name": step_name,
+        "status": status,
+    }
     sql = """
           UPDATE main.STG_Batch_Step
-          SET status = ?,
+          SET status = :status,
               finished_at = CURRENT_TIMESTAMP
-          WHERE batch_id = ? AND step_name = ?; \
+          WHERE batch_id = :batch_id AND step_name = :step_name
+            AND attempt_no = (
+                SELECT MAX(attempt_no) FROM main.STG_Batch_Step
+                 WHERE batch_id = :batch_id AND step_name = :step_name); \
           """
     conn.execute(sql, [status, batch_id, step_name])

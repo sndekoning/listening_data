@@ -24,9 +24,9 @@ def run_step(
     atomically; on failure the work is rolled back, the step is marked
     'failed', the exception is re-raised.
     """
+    print(f"Running {step_name!r} for batch_id: {batch_id!r}")
     sp_batches.sp_open_batch_step(conn, batch_id, step_name, source)
     conn.commit()
-    print(f"Running {step_name!r} for batch_id: {batch_id!r}")
     try:
         total = work(conn)
     except Exception as exc:
