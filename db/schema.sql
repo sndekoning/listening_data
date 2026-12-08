@@ -277,13 +277,15 @@ CREATE TABLE "STG_Batch_Log" (
     PRIMARY KEY ("batch_id" AUTOINCREMENT) ON CONFLICT ABORT
 ) STRICT;
 CREATE TABLE "STG_Batch_Step" (
+    "step_id"       INTEGER PRIMARY KEY AUTOINCREMENT,
     "batch_id"      INTEGER NOT NULL REFERENCES "STG_Batch_Log"("batch_id"),
     "step_name"     TEXT NOT NULL,
+    "attempt_no"    INT NOT NULL DEFAULT 1,
     "status"        TEXT NOT NULL,
     "source"        TEXT NOT NULL,
     "started_at"    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "finished_at"   TEXT,
-    PRIMARY KEY ("batch_id", "step_name")
+    UNIQUE ("batch_id", "step_name", "attempt_no")
 ) STRICT;
 CREATE TABLE "STG_Streaming_History_Audio" ( -- Source is Spotify json dump
 	"id"	INTEGER NOT NULL UNIQUE,
@@ -350,6 +352,7 @@ CREATE UNIQUE INDEX "ux_dim_content_uri_current" ON
     "DIM_Content"("spotify_content_uri") WHERE "is_current" = 1;
 CREATE UNIQUE INDEX "ux_dim_creator_current" ON 
     "DIM_Creator"("name", "creator_type") WHERE "is_current" = 1;
+CREATE INDEX idx_stg_batch_step_lookup ON "STG_Batch_Step" ("batch_id", "step_name");
 CREATE TRIGGER trg_batch_log_no_open_predecessor
     BEFORE INSERT ON main.STG_Batch_Log
     WHEN EXISTS (

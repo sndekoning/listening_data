@@ -7,6 +7,7 @@ __all__ = [
     "sp_close_batch",
     "sp_open_batch_step",
     "sp_close_batch_step",
+    "sp_lookup_batch_step"
 ]
 
 
@@ -90,4 +91,22 @@ def sp_close_batch_step(conn: sqlite3.Connection, batch_id: int, step_name: str,
                 SELECT MAX(attempt_no) FROM main.STG_Batch_Step
                  WHERE batch_id = :batch_id AND step_name = :step_name); \
           """
-    conn.execute(sql, [status, batch_id, step_name])
+    conn.execute(sql, params)
+
+
+def sp_lookup_batch_step(conn: sqlite3.Connection, batch_id: int, step_name: str) -> sqlite3.Row | None:
+    params = {
+        "batch_id": batch_id,
+        "step_name": step_name,
+    }
+    sql = """
+            SELECT 
+            "step_id",  "batch_id", "step_name", "attempt_no", "status",
+            "source", "started_at", "finished_at"
+            FROM main.STG_Batch_Step
+            WHERE batch_id = :batch_id AND step_name = :step_name
+            ORDER BY attempt_no DESC
+            LIMIT 1; \
+          """
+    row = conn.execute(sql, params).fetchone()
+    return row
