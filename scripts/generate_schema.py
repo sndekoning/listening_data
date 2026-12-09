@@ -6,6 +6,11 @@ from db.migrate import MIGRATIONS_TABLE, migrate
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_OUT = PROJECT_ROOT / "db" / "schema.sql"
+HEADER = """
+    -- GENERATED FILE: output of generate_schema.py from migrations/*.sql.
+    -- Do not run directly; migrations are the source of truth.
+    --------------------------------------------------------------------- 
+    """
 
 def generate_schema(out_path: Path = SCHEMA_OUT) -> None:
     with tempfile.TemporaryDirectory() as tmp:
@@ -19,7 +24,7 @@ def generate_schema(out_path: Path = SCHEMA_OUT) -> None:
             )
         finally:
             conn.close()
-    out_path.write_text(dump + "\n", encoding="utf-8", newline="\n")
+    out_path.write_text(HEADER + dump + "\n", encoding="utf-8", newline="\n")
     print(f"schema written to {out_path} ({applied} migrations applied)")
 
 def main() -> None:
