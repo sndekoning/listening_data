@@ -1,10 +1,14 @@
-BEGIN TRANSACTION;
-CREATE TABLE "BRIDGE_Song_Playlist" ( -- Repoint to version DIM_Song on ETL
-	"song_id"	INTEGER NOT NULL,
+
+    -- GENERATED FILE: output of generate_schema.py from migrations/*.sql.
+    -- Do not run directly; migrations are the source of truth.
+    --------------------------------------------------------------------- 
+    BEGIN TRANSACTION;
+CREATE TABLE "BRIDGE_Content_Playlist" ( -- Repoint to version DIM_Content on ETL
+	"content_id"	INTEGER NOT NULL,
     "playlist_id"	INTEGER NOT NULL,
-	PRIMARY KEY("song_id", "playlist_id") ON CONFLICT ABORT,
-    CONSTRAINT "fk_bridge_song_playlist_dim_song" FOREIGN KEY("song_id") REFERENCES "DIM_Song"("id"),
-    CONSTRAINT "fk_bridge_song_playlist_dim_playlist" FOREIGN KEY("playlist_id") REFERENCES "DIM_Playlist"("id")
+	PRIMARY KEY("content_id", "playlist_id") ON CONFLICT ABORT,
+    CONSTRAINT "fk_bridge_content_playlist_dim_content" FOREIGN KEY("content_id") REFERENCES "DIM_Content"("id"),
+    CONSTRAINT "fk_bridge_content_playlist_dim_playlist" FOREIGN KEY("playlist_id") REFERENCES "DIM_Playlist"("id")
 ) STRICT;
 CREATE TABLE "BRIDGE_Song_Tag" ( -- Repoint to version DIM_Song on ETL
 	"song_id"	INTEGER NOT NULL,
