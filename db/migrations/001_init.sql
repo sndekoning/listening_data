@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS "DIM_Creator" ( -- SCD Type 2
     "valid_to" TEXT NOT NULL DEFAULT '9999-12-31 23:59:59',  
     "is_current" INTEGER NOT NULL,
 	PRIMARY KEY("id" AUTOINCREMENT) ON CONFLICT ABORT,
-    CHECK("creator_type" IN ('ARTIST', 'AUTHOR', 'PODCASTER')),
+    CHECK("creator_type" IN ('ARTIST', 'AUTHOR', 'PODCASTER', 'UNKNOWN')),
     CHECK ("is_current" IN (0,1)),
     CHECK(("is_current" = 1) = ("valid_to" = '9999-12-31 23:59:59')),
     CHECK("valid_from" < "valid_to")

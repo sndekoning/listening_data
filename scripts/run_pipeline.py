@@ -22,7 +22,6 @@ Stage = Callable[[sqlite3.Connection, int], None]
 STAGES: dict[str, Stage] = {
     "ingest_raw_json": ingest_stage,
     "parse_to_typed" : unpack_stage
-    # TODO: JSON -> typed staging columns
     # TODO: Unpacking dim and fact tables
 }
 
