@@ -40,9 +40,21 @@ This prevents typo'd type values from silently corrupting subtype joins.
 - Subtype identifiers are both primary key and foreign key to the supertype.
 - Name columns in subtypes are `NOT NULL`.
 
-### 1.5 Content Granularity: Chapters and Episodes versus Books and Shows
+### 1.5 Content Granularity: Episode and Chapter Grain with Flattened Parent Levels
 
-Fact rows are plays of chapters (audiobooks) and episodes (podcasts), not of books or shows. The design therefore distinguishes two levels: the chapter or episode is the content row referenced by facts, and the book or show carries its own dimension. A subtype that mixes both levels (for example, chapter-level fact rows pointing at book-level fields) is inconsistent and rejected.
+Fact rows are plays of chapters (audiobooks) and episodes (podcasts), not of books or shows. The hierarchy on the podcast side is podcaster, then show, then episode; the song side is artist, then album, then track. These map symmetrically:
+
+- `DIM_Podcaster` mirrors `DIM_Artist` at creator grain.
+- `DIM_Podcast` mirrors `DIM_Song` at episode and track grain respectively.
+- Show attributes are flattened onto `DIM_Podcast` episode rows, exactly as album attributes are flattened onto `DIM_Song` track rows.
+
+Repeated listens of an episode, or multiple sessions of a single episode, resolve through `streaming_events` at the same grain as repeated plays of a track. A subtype that mixes both levels (for example, chapter-level fact rows pointing at book-level fields) is inconsistent and rejected.
+
+The audiobook hierarchy follows the same flattening principle. `DIM_Audiobook` is defined at chapter grain, the counterpart of the episode and track grain of `DIM_Podcast` and `DIM_Song`, and book-level attributes are carried on chapter rows, exactly as show attributes are carried on episode rows and album attributes on track rows.
+
+Within `DIM_Creator`, the audiobook author is the counterpart of the podcast podcaster and the song artist. The full creator hierarchy is therefore symmetric across all content types: author to book to chapter corresponds to podcaster to show to episode, and artist to album to track.
+
+Known costs of the flattening, accepted deliberately for symmetry: show-level and book-level fields are duplicated per episode or chapter row, parent metadata updates fan out across those rows, and show- or book-level analysis requires grouping. These costs are identical to those already accepted for album attributes on `DIM_Song`.
 
 ### 1.6 Boolean-Like Fact Columns
 
@@ -58,16 +70,31 @@ Spotify's data does not include the playlist context of individual play events, 
 
 Staging tables are named after the source filenames they load. Each source file from the Spotify export maps to a staging table whose name follows the source filename, making the lineage between raw files and staged data explicit and predictable.
 
+### 2.2 Historical Name Changes: Current Truth Plus Alias Mapping
+
+Approximately 72 records in the source data changed title or artist spelling at some point in history. Streaming history rows carry metadata as it stood at each play, so the same track URI can appear under multiple spellings. Two design principles apply:
+
+1. Identity never fragments. Dimensions hold current truth only (one row per entity, latest spelling). Because the same content URI always denotes the same entity, the URI is the stable identity anchor; name-based matching alone would silently split one artist across multiple `DIM_Creator` rows.
+2. Historical truth is preserved in side tables, not in the dimensions. Curated alias maps (`MAP_Artist_Name_Alias`, `MAP_Content_Title_Alias`) resolve every historical spelling to its canonical entity during load. Name-history tables (`HIST_Creator_Name_Variant`, `HIST_Content_Title_Variant`) record each observed spelling with its first and last seen event timestamp, making historical spellings queryable without time-aware joins anywhere else in the warehouse.
+
+Full Type 2 slowly changing dimensions were considered and rejected: they would require every fact load and analytical query to be time-aware, a permanent complexity cost that period-accurate name reporting does not justify in a personal listening analysis.
+
+Note that first-seen and last-seen values in the history tables are approximations bounded by listening activity: a rename is observed only at the first play occurring after the change.
+
+### 2.3 Unknown Creator Sentinel
+
+`DIM_Content.creator_id` uses `0` as a sentinel value for content rows whose creator information is unknown at load time (notably podcast and audiobook content pending their creator loads). The value is intentional and documented in the load scripts; it is not a data integrity defect.
+
 ## 3. Conventions
 
 ### 3.1 Layered Project Structure
 
 The project follows a layered design for the MSSQL-to-SQLite migration:
 
-- `../db/connection.py` for database connectivity.
-- `../db/migrate.py` for schema migrations.
-- `../db/procs` for stored procedures and equivalent logic.
-- `../scripts` for operational scripts.
+- `db/connection.py` for database connectivity.
+- `db/migrate.py` for schema migrations.
+- `db/procs/` for stored procedures and equivalent logic.
+- `scripts/` for operational scripts.
 
 ### 3.2 Python Type Hints
 

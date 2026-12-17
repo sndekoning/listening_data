@@ -20,3 +20,7 @@
 /db/.ipynb_checkpoints
 /documentation/diagrams/.$Schema Diagram.drawio.bkp
 /scratches/
+/data/DEV_listening_data.db
+/data/DEV_listening_data.db-shm
+/data/DEV_listening_data.db-wal
+/data/

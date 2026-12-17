@@ -212,6 +212,21 @@ CREATE TABLE "FCT_Streaming_Event" (
     CHECK("incognito_mode" IN (0, 1)),
     CHECK(strftime('%Y-%m-%d %H:%M:%S', "ts") IS NOT NULL)
 ) STRICT;
+CREATE TABLE HIST_Creator_Name_Variant (
+    canonical_name TEXT NOT NULL,
+    alias_name TEXT NOT NULL,
+    first_seen TEXT NOT NULL,
+    last_seen TEXT NOT NULL,
+    PRIMARY KEY (canonical_name, alias_name)
+);
+CREATE TABLE MAP_Artist_Name_Alias (
+    alias_name TEXT NOT NULL PRIMARY KEY,
+    canonical_name TEXT NOT NULL
+);
+CREATE TABLE MAP_Content_Title_Alias (
+    spotify_content_uri TEXT NOT NULL PRIMARY KEY,
+    canonical_title TEXT NOT NULL
+);
 CREATE TABLE "STG_Account_Inferences" ( -- Source is Spotify json dump, data not yet integrated in datamodel
 	"id"	INTEGER NOT NULL UNIQUE,
 	"inferences"	TEXT,
