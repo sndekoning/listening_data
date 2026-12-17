@@ -64,10 +64,10 @@ Staging tables are named after the source filenames they load. Each source file 
 
 The project follows a layered design for the MSSQL-to-SQLite migration:
 
-- `db/connection.py` for database connectivity.
-- `db/migrate.py` for schema migrations.
-- `db/procs/` for stored procedures and equivalent logic.
-- `scripts/` for operational scripts.
+- `../db/connection.py` for database connectivity.
+- `../db/migrate.py` for schema migrations.
+- `../db/procs` for stored procedures and equivalent logic.
+- `../scripts` for operational scripts.
 
 ### 3.2 Python Type Hints
 
